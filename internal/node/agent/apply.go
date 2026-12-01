@@ -162,9 +162,9 @@ func (a *Agent) reconcile(ctx context.Context, next *model, force map[string]boo
 	a.engineSettings(ctx, next)
 	a.syncWarp(ctx, next)
 	a.syncTunnels(ctx, next)
-	reverseClaims := a.reverseRelayTCPClaims(next)
-	if len(reverseClaims) > 0 || (next.bridgeServe != nil && next.bridgeServe.Port != 0) {
-		preRelayClaims := withRelayClaims(tcpPortClaims(next), reverseClaims)
+	listenerClaims := a.listeningRelayTCPClaims(next)
+	if len(listenerClaims) > 0 || (next.bridgeServe != nil && next.bridgeServe.Port != 0) {
+		preRelayClaims := withRelayClaims(tcpPortClaims(next), listenerClaims)
 		preRelayClaims = mergeTCPPortClaims(withRelayClaims(tcpPortClaims(prev), prevRelayClaims), preRelayClaims)
 		a.syncTCPClaims(ctx, preRelayClaims)
 	}
@@ -647,6 +647,12 @@ func (a *Agent) syncInboundPorts(ctx context.Context, next *model, active map[st
 	}
 	for port := range a.relay.listenerPorts {
 		tcpSet[port] = struct{}{}
+	}
+	for port := range a.relay.fwdTCP {
+		tcpSet[port] = struct{}{}
+	}
+	for port := range a.relay.fwdUDP {
+		udpSet[hostctl.UDPInboundPort{Port: port}] = struct{}{}
 	}
 	for _, listener := range a.relay.pending {
 		tcpSet[listener.Port] = struct{}{}
